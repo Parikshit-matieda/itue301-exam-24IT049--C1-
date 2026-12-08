@@ -5,7 +5,7 @@ import { formatCurrency, formatDate } from '../utils/format.js';
  * blue = booked, teal = checked-in, orange = in-consultation,
  * green = completed, grey = cancelled.
  */
-const STATUS_COLOURS = {
+export const STATUS_COLOURS = {
   booked: { background: '#e7f0fe', color: '#1a4fa0', border: '#c3d7f9' },
   'checked-in': { background: '#e0f5f1', color: '#0f766e', border: '#b7e6dc' },
   'in-consultation': { background: '#fdf0e3', color: '#b45309', border: '#f6d5b1' },

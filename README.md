@@ -288,8 +288,13 @@ only that import:
 | Before — static import | 177.92 kB | 57.51 kB | none (inlined in main) |
 | After — `React.lazy` + `Suspense` | 178.45 kB | 57.87 kB | 0.77 kB (gzip 0.43 kB) |
 
-The panel is only 0.77 kB, so the main bundle stays about the same (+0.53 kB of lazy /
-Suspense glue); the gain is deferral — that chunk is requested only when `/doctor` opens.
+At that measurement the panel was still a placeholder (0.77 kB), so the main bundle stayed about
+the same (+0.53 kB of lazy / Suspense glue), and the gain was deferral — that chunk is requested
+only when `/doctor` opens.
+
+The panel now renders the doctor's patient queue, so its chunk is **3.54 kB (gzip 1.43 kB)** while
+the main bundle is **178.59 kB (gzip 57.92 kB)** — the queue code and its fetch/status logic stay
+out of the bundle every patient downloads.
 
 ## Task coverage
 

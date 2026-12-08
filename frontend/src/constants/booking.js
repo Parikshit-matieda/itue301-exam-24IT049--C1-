@@ -18,3 +18,10 @@ export const APPOINTMENT_STATUSES = [
   'completed',
   'cancelled',
 ];
+
+// Mirrors backend/src/constants/booking.js: the only legal forward step.
+export const NEXT_STATUS = {
+  booked: 'checked-in',
+  'checked-in': 'in-consultation',
+  'in-consultation': 'completed',
+};
