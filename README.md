@@ -6,7 +6,7 @@ separate panel to move appointments through the consultation pipeline.
 
 ```
 frontend/   Vite + React 18 single-page app (routing, auth context, appointment UI)
-backend/    Express + MongoDB REST API (JWT auth, validation, 8 endpoints)
+backend/    Express + MongoDB REST API (JWT auth, validation, 10 endpoints)
 ```
 
 ## Requirements
@@ -20,8 +20,8 @@ backend/    Express + MongoDB REST API (JWT auth, validation, 8 endpoints)
 ```bash
 cd backend
 npm install
-cp .env.example .env      # then set the values below
-npm run seed              # 3 doctors + 2 accounts + 5 sample appointments
+cp .env.example .env      # then set the values below (JWT_SECRET is required)
+npm run seed              # 3 doctors + 4 accounts + 5 sample appointments
 npm start                 # http://localhost:5000/api/v1
 ```
 
@@ -45,7 +45,23 @@ Seeded accounts:
 Dr. Vikram Shah (Orthopaedics) has no login on purpose: he is `isAvailable: false`, which is
 the 400 case for `POST /appointments`.
 
-`npm run db:check` prints the collections and document counts the API is actually writing to.
+Environment files committed to the repo:
+
+| File | Contents |
+|---|---|
+| `backend/.env.example` | the six variables above, copy to `backend/.env` |
+| `frontend/.env.example` | `VITE_API_URL`, copy to `frontend/.env` |
+| `.env.example` (root) | both sets in one reference file, for whoever is reviewing the repo |
+
+The real `.env` files stay out of git (`.gitignore` excludes `.env` and `.env.local`).
+
+Verification scripts — the first two need only MongoDB, `verify:task5` needs the API running:
+
+| Command | What it proves |
+|---|---|
+| `npm run verify:schemas` | 13 validation rules plus the indexes MongoDB actually created |
+| `npm run db:check` | the collections and document counts in `medislot` |
+| `npm run verify:task5` | cache MISS/HIT, invalidation on toggle, `appointment-booked` round trip, 60 s TTL expiry |
 
 ## Run the frontend
 
@@ -163,10 +179,14 @@ Measured on this machine (`npm run verify:task5`, single run):
 
 | Call | `X-Cache` | Time | Mongo queries |
 |---|---|---|---|
-| 1st `GET /doctors` | `MISS` | 5.7 ms | 1 `find` |
-| 2nd `GET /doctors` (within 60 s) | `HIT` | 1.7 ms | 0 |
-| after `PATCH /doctors/:id` | `MISS` | not timed | 1 `find` (entry was evicted) |
-| after the 60 s TTL | `MISS` | not timed | 1 `find` |
+| 1st `GET /doctors` | `MISS` | 4.1 ms | 1 `find` |
+| 2nd `GET /doctors` (within 60 s) | `HIT` | 1.4 ms | 0 |
+| after `PATCH /doctors/:id` | `MISS` | 3.5 ms | 1 `find` (the entry was evicted) |
+| after the 60 s TTL | `MISS` | 14.7 ms | 1 `find` (first request after 60 s idle) |
+
+The `HIT` row is a round trip through Express with no database work, so it measures the floor
+for this API (~1.4 ms); the TTL row is higher because it is the first request after a minute of
+idle and pays the Mongo round trip plus document hydration.
 
 **Invalidation.** `PATCH /api/v1/doctors/:id` (doctor only, own record only) writes
 `isAvailable` and calls `invalidateDoctorsCache()`, so the next patient request is a `MISS` and
@@ -229,7 +249,8 @@ this process's cache; restart the API after reseeding during development.
 backend/
   src/server.js                 connect DB, listen, graceful shutdown
   src/app.js                    express app + middleware order
-  src/config/{env,db}.js
+  src/config/{env,db,cache}.js         cache.js = node-cache instance (Task 5)
+  src/events/appointmentEvents.js      emitter + 2 s reminder listener
   src/models/{User,Doctor,Appointment}.js
   src/controllers/{auth,doctor,appointment}Controller.js
   src/middleware/requestLogger.js     global logger (res.on('finish'))
@@ -237,7 +258,7 @@ backend/
   src/middleware/authorize.js         403 for the wrong role
   src/middleware/validateAppointment.js  400 before touching MongoDB
   src/middleware/{notFound,errorHandler}.js
-  scripts/{seed.js,db-check.mjs}
+  scripts/{seed.js,db-check.mjs,verify-schemas.mjs,task5-check.mjs}
 
 frontend/src/
   App.jsx                       route table; DoctorPanel is React.lazy + Suspense
@@ -276,7 +297,7 @@ Suspense glue); the gain is deferral — that chunk is requested only when `/doc
 |---|---|
 | 1 — components, routing, state | Pages, `AppointmentCard` (coloured status pill, VIDEO tag, conditional Cancel), `AuthContext`, `ProtectedRoute`, `NavBar` with `Link`, controlled booking form with render-derived fee |
 | 2 — API, lazy loading, evidence | `GET /appointments/my` with token + loading/error states, 401 → logout, combined status/type filters, `PATCH /:id/cancel` updating state from the response, lazy `DoctorPanel`, bundle table above |
-| 3 — Express API | 9 endpoints above (including public `POST /auth/register`), JWT (1h, id + role), bcrypt, the four middleware files, 404 + global error handler, status codes 200/201/400/401/403/404/409 |
+| 3 — Express API | 10 endpoints above (including public `POST /auth/register` and the availability toggle), JWT (1h, id + role), bcrypt, the four middleware files, 404 + global error handler, status codes 200/201/400/401/403/404/409 |
+| 4 — MongoDB schemas | User / Doctor / Appointment with `timestamps`, required / unique / enum / min-max / match validation, 5 indexes verified in the database, 3 seeded doctors (one unavailable), relational refs with `populate`, 4 seeded accounts and 5 appointments |
 | 5 — Caching & events | 60 s `node-cache` on the doctor directory with `X-Cache`, invalidation on the availability toggle, `appointment-booked` emitter with a 2 s reminder listener, measured cache table, Richardson level statement, three-instance analysis |
-| 4 — MongoDB schemas | User / Doctor / Appointment with `timestamps`, required / unique / enum / min-max / match validation, 5 indexes verified in the database, 3 seeded doctors (one unavailable), relational refs with `populate`, seeded patients and appointments |
-| 5 — cache, events, scaling | pending |
+| 6 — Documentation | This README: run steps, environment files, endpoint table, data model, cache timings, bundle table, scaling analysis |

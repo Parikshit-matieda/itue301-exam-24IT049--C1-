@@ -87,7 +87,7 @@ record('toggle reports the invalidation', 'INVALIDATED', off.headers.get('x-cach
 record('doctor is now unavailable', false, offBody.doctor?.isAvailable);
 
 const afterToggle = await timedGetDoctors();
-record('GET /doctors after toggle', 'MISS', afterToggle.cache);
+record('GET /doctors after toggle', 'MISS', afterToggle.cache, `in ${afterToggle.ms.toFixed(1)}ms`);
 const listed = afterToggle.doctors.find((d) => String(d.id ?? d._id) === String(doctorId));
 record('new availability visible immediately', false, listed?.isAvailable);
 
@@ -127,7 +127,7 @@ if (process.env.SKIP_TTL !== '1') {
   console.log('>>> waiting 61s for the 60s TTL to expire …');
   await new Promise((resolve) => setTimeout(resolve, 61_000));
   const expired = await timedGetDoctors();
-  record('GET /doctors after 60s TTL', 'MISS', expired.cache);
+  record('GET /doctors after 60s TTL', 'MISS', expired.cache, `in ${expired.ms.toFixed(1)}ms`);
 }
 
 const passed = rows.filter(Boolean).length;
