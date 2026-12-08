@@ -43,10 +43,19 @@ async function seed() {
 
   const doctors = await Doctor.insertMany(DOCTORS);
 
+  // Two patient accounts (useful for the 403 "not your appointment" test) and
+  // two doctor accounts (each doctor only ever sees their own queue).
   const patient = await User.create({
     name: 'Priya Sharma',
     email: 'patient@medislot.test',
     passwordHash: await User.hashPassword('Patient@123'),
+    role: 'patient',
+  });
+
+  await User.create({
+    name: 'Rohan Iyer',
+    email: 'patient2@medislot.test',
+    passwordHash: await User.hashPassword('Patient2@123'),
     role: 'patient',
   });
 
@@ -56,6 +65,14 @@ async function seed() {
     passwordHash: await User.hashPassword('Doctor@123'),
     role: 'doctor',
     doctorId: doctors[0]._id,
+  });
+
+  await User.create({
+    name: 'Dr. Neha Rao',
+    email: 'dr.neha@medislot.test',
+    passwordHash: await User.hashPassword('Doctor2@123'),
+    role: 'doctor',
+    doctorId: doctors[1]._id,
   });
 
   const seedAppointments = [
@@ -81,10 +98,13 @@ async function seed() {
   }
 
   console.log(
-    `[seed] ${doctors.length} doctors, 2 users, ${seedAppointments.length} appointments`
+    `[seed] ${doctors.length} doctors, ${await User.countDocuments()} users, ` +
+      `${seedAppointments.length} appointments`
   );
-  console.log('[seed] patient@medislot.test / Patient@123');
-  console.log('[seed] dr.arjun@medislot.test / Doctor@123');
+  console.log('[seed] patient@medislot.test / Patient@123          (Priya Sharma)');
+  console.log('[seed] patient2@medislot.test / Patient2@123        (Rohan Iyer)');
+  console.log('[seed] dr.arjun@medislot.test / Doctor@123           (Dr. Arjun Mehta)');
+  console.log('[seed] dr.neha@medislot.test / Doctor2@123           (Dr. Neha Rao)');
 
   await disconnectDatabase();
 }

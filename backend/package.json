@@ -10,7 +10,8 @@
     "dev": "node --watch src/server.js",
     "seed": "node scripts/seed.js",
     "db:check": "node scripts/db-check.mjs",
-    "verify:schemas": "node scripts/verify-schemas.mjs"
+    "verify:schemas": "node scripts/verify-schemas.mjs",
+    "verify:task5": "node scripts/task5-check.mjs"
   },
   "engines": {
     "node": ">=18"
@@ -21,6 +22,7 @@
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.5.1"
+    "mongoose": "^8.5.1",
+    "node-cache": "^5.1.2"
   }
 }

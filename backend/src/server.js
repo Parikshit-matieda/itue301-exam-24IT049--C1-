@@ -1,12 +1,16 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './config/db.js';
+import { registerAppointmentListeners } from './events/appointmentEvents.js';
 
 async function start() {
   try {
     await connectDatabase();
     // eslint-disable-next-line no-console
     console.log(`[db] connected to ${env.mongoUri}`);
+
+    // Task 5: attach the appointment event listeners before serving traffic.
+    registerAppointmentListeners();
 
     const app = createApp();
     const server = app.listen(env.port, () => {

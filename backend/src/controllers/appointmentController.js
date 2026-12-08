@@ -6,6 +6,7 @@ import { calculatePayableFee } from '../utils/fee.js';
 import { generateAppointmentNo } from '../utils/appointmentNo.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { httpError } from '../utils/httpError.js';
+import { appointmentEvents } from '../events/appointmentEvents.js';
 
 const DOCTOR_FIELDS = 'name specialization consultationFee';
 
@@ -58,6 +59,17 @@ export const createAppointment = asyncHandler(async (req, res) => {
   });
 
   const populated = await appointment.populate('doctorId', DOCTOR_FIELDS);
+
+  // Task 5: fire-and-forget event; the 2-second reminder runs in a listener,
+  // so the patient's response is never delayed by it.
+  appointmentEvents.emit('appointment-booked', {
+    appointmentNo: appointment.appointmentNo,
+    patientId: String(appointment.patientId),
+    doctorName: doctor.name,
+    date,
+    timeSlot,
+  });
+
   res.status(201).json({ success: true, appointment: populated });
 });
 
